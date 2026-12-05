@@ -17,3 +17,22 @@ Description: iDroid-instellingen, hulpprogramma's en updates
  pakket brengen wijzigingen naar computers waarop iDroid al staat, zonder
  dat opnieuw installeren nodig is.
 
+Package: idroid-systeem
+Architecture: all
+Version: 1.2
+Priority: optional
+Section: metapackages
+Maintainer: iDroid <idroid@invalid>
+Depends: systemd
+Recommends: alsa-utils, appstream, ark, avahi-daemon, bash-completion, bluedevil, bluez, breeze, breeze-gtk-theme, btrfs-progs, ca-certificates, cups, curl, dolphin, dosfstools, e2fsprogs, efibootmgr, exfatprogs, fonts-hack, fonts-liberation, fonts-noto-color-emoji, fonts-noto-core, gdisk, gpg, grub-efi-amd64, grub-efi-amd64-signed, grub-pc-bin, grub2-common, gwenview, hunspell-nl, initramfs-tools, ipp-usb, iw, kate, kcalc, kde-config-gtk-style, kde-config-sddm, kde-spectacle, kdialog, kio-extras, konsole, kscreen, kwin-wayland, kwin-x11, language-pack-kde-nl, language-pack-nl, less, libgl1-mesa-dri, libnotify-bin, libvulkan1, linux-firmware, linux-image-generic-hwe-24.04, mesa-vulkan-drivers, modemmanager, nano, network-manager, ntfs-3g, okular, os-prober, packagekit, parted, pciutils, pipewire, pipewire-alsa, pipewire-pulse, pkexec, plasma-desktop, plasma-discover, plasma-nm, plasma-pa, plasma-systemmonitor, plasma-workspace, plasma-workspace-wayland, polkit-kde-agent-1, powerdevil, print-manager, qml-module-qtquick-window2, qml-module-qtquick2, sddm, sddm-theme-breeze, shim-signed, squashfs-tools, sudo, systemd-resolved, systemd-timesyncd, systemsettings, ubuntu-minimal, ubuntu-standard, udisks2, unzip, upower, usbutils, virtualbox-guest-utils, virtualbox-guest-x11, wget, wireless-regdb, wireplumber, wpasupplicant, xdg-desktop-portal-kde, xdg-user-dirs, xdg-utils, xserver-xorg-core, xserver-xorg-input-libinput, xserver-xorg-video-all, xwayland, zip
+Filename: pool/idroid-systeem_1.2_all.deb
+Size: 1032098
+MD5sum: 83c5d0ba74ec131e82079897615101a6
+SHA1: d048fdfda0db76098444522f231a53167123fa4a
+SHA256: dc7058d96f3932ff58f95d9b829f21ac819e8b3ae9fdc694433585816c457fea
+SHA512: e32212133fe4f9c2ea45fd63f9c98d625f6224b42694ff2df872627e8301ce42cab59470d387f12aca6b3b1b8911ceba88a693673f8dcc857ca54c68802a0cdd
+Description: iDroid-instellingen, hulpprogramma's en updates
+ Alles wat iDroid anders maakt dan gewoon Ubuntu. Nieuwe versies van dit
+ pakket brengen wijzigingen naar computers waarop iDroid al staat, zonder
+ dat opnieuw installeren nodig is.
+
