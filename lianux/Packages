@@ -1,0 +1,19 @@
+Package: lianux-systeem
+Architecture: all
+Version: 1.1
+Priority: optional
+Section: metapackages
+Maintainer: Lianux <lianux@invalid>
+Depends: systemd
+Recommends: alsa-utils, appstream, ark, avahi-daemon, bash-completion, bluedevil, bluez, breeze, breeze-gtk-theme, btrfs-progs, build-essential, ca-certificates, corectrl, curl, dkms, dolphin, dosfstools, e2fsprogs, efibootmgr, evtest, exfatprogs, flatpak, fonts-hack, fonts-liberation, fonts-noto-color-emoji, fonts-noto-core, gamemode, gamescope, gdisk, gir1.2-gtk-3.0, goverlay, gpg, grub-efi-amd64, grub-efi-amd64-signed, grub-pc-bin, grub2-common, gwenview, hunspell-nl, initramfs-tools, input-remapper, iw, joystick, jstest-gtk, kate, kcalc, kde-config-gtk-style, kde-config-sddm, kde-spectacle, kdialog, kio-extras, konsole, kscreen, kwin-wayland, kwin-x11, language-pack-kde-nl, language-pack-nl, less, libgl1-mesa-dri, libglu1-mesa, libmxml1, libnotify-bin, libopengl0, libqt6network6, libqt6opengl6, libqt6openglwidgets6, libqt6sql6, libqt6sql6-sqlite, libusb-1.0-0, libvulkan1, linux-firmware, linux-headers-generic, linux-image-generic, lutris, mangohud, mesa-utils, mesa-va-drivers, mesa-vulkan-drivers, mokutil, nano, network-manager, ntfs-3g, obs-studio, okular, openrazer-meta, openrgb, os-prober, packagekit, parted, pciutils, piper, pipewire, pipewire-alsa, pipewire-pulse, pkexec, plasma-desktop, plasma-discover, plasma-discover-backend-flatpak, plasma-nm, plasma-pa, plasma-session-wayland, plasma-session-x11, plasma-systemmonitor, plasma-workspace, polkit-kde-agent-1, powerdevil, protontricks, python3-evdev, python3-gi, python3-gi-cairo, python3-matplotlib, python3-pyudev, python3-scipy, python3-xdg, qml6-module-qtquick, qml6-module-qtquick-window, ratbagd, sddm, sddm-theme-breeze, shim-signed, solaar, squashfs-tools, steam-devices, steam-installer, sudo, systemd-resolved, systemsettings, ubuntu-drivers-common, ubuntu-minimal, ubuntu-standard, udisks2, unzip, upower, usb-modeswitch, usbutils, v4l-utils, virtualbox-guest-utils, virtualbox-guest-x11, vulkan-tools, wget, wine, wine64, winetricks, wireless-regdb, wireplumber, wpasupplicant, xdg-desktop-portal-kde, xdg-user-dirs, xdg-utils, xserver-xorg-core, xserver-xorg-input-libinput, xserver-xorg-video-all, xwayland, zip, zstd
+Filename: pool/lianux-systeem_1.1_all.deb
+Size: 159948
+MD5sum: a0f58e6baa3ba2630e94978727d8b309
+SHA1: 833846f9effe8ca920bf9a2f1ed3be3690160a28
+SHA256: cc8eb6b0f58639e61fbdfb25620068f7fc2795fede1ec5036d64e95e2498266c
+SHA512: 2a3fe4f729a04a59e021829880887f8ad2e8b22f194b84293a0c399748b6cdfcf8a698c77ab3b1017e77d6d7369240f202a79c8d11dac13a2aa12c0bb567530c
+Description: Lianux-instellingen, hulpprogramma's en updates
+ Alles wat Lianux anders maakt dan gewoon Ubuntu. Nieuwe versies van dit
+ pakket brengen wijzigingen naar computers waarop Lianux al staat, zonder
+ dat opnieuw installeren nodig is.
+
