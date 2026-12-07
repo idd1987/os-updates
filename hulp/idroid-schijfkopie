@@ -471,6 +471,9 @@ cmd_netwerkpc() {
     [ -n "$kopie" ] && [ -n "$doel" ] && [ -n "$naam" ] || { gebruik; exit 1; }
     naam="$(printf '%s' "$naam" | tr -c 'A-Za-z0-9._-' '_')"
     lokale_map "$doel"; doel="$LMAP"
+    # Alleen de map 'iscsi' zelf wordt zo nodig aangemaakt; de map erboven (netboot) moet al bestaan.
+    # Zo komt er geen netwerkschijf in een verkeerde map terecht als het pad niet klopt.
+    [ -d "$(dirname "$doel")" ] || fout "De map $(dirname "$doel") bestaat niet. Klopt het pad naar de netboot-map op de server?"
     mkdir -p "$doel"
     local args=("$kopie" "$doel/$naam.img" --grootte "$grootte")
     [ "$schoon" = 1 ] && args+=(--opschonen)
