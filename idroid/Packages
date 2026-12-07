@@ -114,6 +114,25 @@ Description: iDroid-instellingen, hulpprogramma's en updates
 
 Package: idroid-systeem
 Architecture: all
+Version: 1.4.3
+Priority: optional
+Section: metapackages
+Maintainer: iDroid <idroid@invalid>
+Depends: systemd
+Recommends: alsa-utils, appstream, ark, avahi-daemon, bash-completion, bluedevil, bluez, breeze, breeze-gtk-theme, btrfs-progs, ca-certificates, cifs-utils, cups, curl, dolphin, dosfstools, e2fsprogs, efibootmgr, exfatprogs, fonts-hack, fonts-liberation, fonts-noto-color-emoji, fonts-noto-core, gdisk, gpg, grub-efi-amd64, grub-efi-amd64-signed, grub-pc-bin, grub2-common, gwenview, hunspell-nl, initramfs-tools, ipp-usb, iw, kate, kcalc, kde-config-gtk-style, kde-config-sddm, kde-spectacle, kdialog, kio-extras, konsole, kscreen, kwin-wayland, kwin-x11, language-pack-kde-nl, language-pack-nl, less, libgl1-mesa-dri, libnotify-bin, libnss-mdns, libvulkan1, linux-firmware, linux-image-generic-hwe-24.04, mesa-vulkan-drivers, modemmanager, nano, network-manager, ntfs-3g, okular, os-prober, packagekit, parted, pciutils, pipewire, pipewire-alsa, pipewire-pulse, pkexec, plasma-desktop, plasma-discover, plasma-nm, plasma-pa, plasma-systemmonitor, plasma-workspace, plasma-workspace-wayland, polkit-kde-agent-1, powerdevil, print-manager, qml-module-qtquick-window2, qml-module-qtquick2, sddm, sddm-theme-breeze, shim-signed, smbclient, squashfs-tools, sudo, systemd-resolved, systemd-timesyncd, systemsettings, ubuntu-minimal, ubuntu-standard, udisks2, unzip, upower, usbutils, virtualbox-guest-utils, virtualbox-guest-x11, wget, wireless-regdb, wireplumber, wpasupplicant, xdg-desktop-portal-kde, xdg-user-dirs, xdg-utils, xserver-xorg-core, xserver-xorg-input-libinput, xserver-xorg-video-all, xwayland, zip
+Filename: pool/idroid-systeem_1.4.3_all.deb
+Size: 1041710
+MD5sum: ad6e11fd89dc41ddc0e8024a0f0f4752
+SHA1: a532207e8e7fc85f5a9c2db6fa5fbeb6872faf01
+SHA256: bbf6b5d63924fef21fa75dc8dd584a96314eb43a69348cc8a1f7d33944471771
+SHA512: 43869e6ddb21f86ef599abcaa67cda5759771ab5ee42d01165c9aa7d3d47439a28dfcabb16c4ff496afaf8dc7c72ae84bc49e556562000369ae4da079a2ae06a
+Description: iDroid-instellingen, hulpprogramma's en updates
+ Alles wat iDroid anders maakt dan gewoon Ubuntu. Nieuwe versies van dit
+ pakket brengen wijzigingen naar computers waarop iDroid al staat, zonder
+ dat opnieuw installeren nodig is.
+
+Package: idroid-systeem
+Architecture: all
 Version: 1.4
 Priority: optional
 Section: metapackages
