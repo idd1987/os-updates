@@ -1,7 +1,7 @@
 Acquire-By-Hash: yes
-Date: Mon, 07 Dec 2026 17:35:08 +0000
+Date: Mon, 07 Dec 2026 20:07:16 +0000
 Label: idroid
 Origin: idroid
 SHA256:
- 844d17b29dba542317ab1e757b0326b60fd89b411ea14f55f1f1323ff538f8c5            13471 Packages
- 412c236ac6f4bcad4a948747e6974a794a8bde5f3de69168ff63bf6dd40836a5             2328 Packages.gz
+ a359de20e8c756c590485a10e35e6176561619e0c24d67279adb86128cc6b093            15734 Packages
+ d5260d1ff46e2814cd9b5cced99432234b0b155b3d4c99b934b426c8ac228aab             2531 Packages.gz
