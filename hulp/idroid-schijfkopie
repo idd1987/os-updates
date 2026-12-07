@@ -1,0 +1,527 @@
+#!/bin/bash
+# idroid-schijfkopie: bewaar een geïnstalleerd iDroid als bestanden (bijvoorbeeld op de server),
+# zet het later terug, of maak er een schijfbestand van voor een netwerkschijf (iSCSI).
+#
+# Draai dit vanaf een live-systeem (netwerk of USB), niet vanaf de installatie zelf:
+# de schijf die je bewaart mag op dat moment niet in gebruik zijn.
+set -euo pipefail
+
+VERSIE=1
+MIB=1048576
+
+fout() { echo "FOUT: $*" >&2; exit 1; }
+melding() { echo ">> $*"; }
+
+gebruik() {
+cat <<'TEKST'
+Gebruik (als root):
+
+  idroid-schijfkopie opslaan SCHIJF DOEL [--naam NAAM]
+      Bewaart de iDroid-installatie op SCHIJF (bijv. /dev/sda) in een map.
+      DOEL is een map, of een gedeelde map op de server, bijv.
+      //192.168.1.55/Data/iDroid-basis  (je wachtwoord wordt gevraagd).
+
+  idroid-schijfkopie terugzetten KOPIE SCHIJF [--root-grootte 200G] [--ja]
+      Zet een bewaarde kopie terug op SCHIJF. DE SCHIJF WORDT GEWIST.
+
+  idroid-schijfkopie netwerkpc KOPIE DOELMAP NAAM [--grootte 64G] [--mac aa:bb:cc:dd:ee:ff]
+      Alles in één keer: maakt van een kopie een netwerkschijf voor een pc en zet hem
+      klaar op de server. DOELMAP is de map 'iscsi' van de netboot-app, bijv.
+      //192.168.1.55/Data/AppData/netboot/iscsi
+
+  idroid-schijfkopie netwerkschijf KOPIE BESTAND.img [--grootte 64G] [--opschonen]
+      Maakt van een bewaarde kopie een schijfbestand (voor een netwerkschijf).
+      --opschonen haalt wifi-wachtwoorden, opgeslagen inloggegevens en het
+      pc-nummer eruit, zodat je er veilig meerdere pc's mee kunt maken.
+
+  idroid-schijfkopie iscsi-klaarmaken BESTAND.img UITVOERMAP [--naam NAAM] [--mac aa:bb:cc:dd:ee:ff]
+      Zet iSCSI-ondersteuning in het schijfbestand en zet het opstartbestand
+      (kernel + initrd) voor de netwerkopstart in UITVOERMAP. Met --mac start de
+      pc met dat MAC-adres na 5 seconden vanzelf van deze netwerkschijf.
+
+  idroid-schijfkopie kernel-bijwerken UITVOERMAP [--naam NAAM]
+      Draai dit op de pc die van de netwerkschijf draait, na een kernel-update:
+      zet de nieuwste kernel + initrd op de server voor de volgende opstart.
+
+KOPIE is de map die 'opslaan' heeft gemaakt, of //server/deel/pad/naam.
+TEKST
+}
+
+# --- hulpfuncties -------------------------------------------------------------
+[ "$(id -u)" = 0 ] || fout "Draai dit als root (zet 'sudo' ervoor)."
+
+voortgang_aan() { command -v pv >/dev/null 2>&1 || apt-get install -y -qq pv >/dev/null 2>&1 || true; }
+
+nodig() {  # nodig COMMANDO PAKKET
+    command -v "$1" >/dev/null 2>&1 && return 0
+    melding "$1 ontbreekt, pakket $2 wordt geïnstalleerd..."
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$2" >/dev/null 2>&1 || true
+    command -v "$1" >/dev/null 2>&1 || fout "Kan $1 niet installeren (pakket $2). Is er internet?"
+}
+
+OPRUIM=()
+bij_einde() {
+    local i
+    for ((i=${#OPRUIM[@]}-1; i>=0; i--)); do eval "${OPRUIM[i]}" 2>/dev/null || true; done
+}
+trap bij_einde EXIT
+opruimen_bij() { OPRUIM+=("$1"); }
+
+# Resultaten gaan via variabelen (niet via $(...)), anders gaat het opruimen verloren
+tmpdir() { TMP="$(mktemp -d /tmp/schijfkopie.XXXXXX)"; opruimen_bij "rmdir '$TMP'"; }
+
+# Zet een bestand om in een loop-apparaat met zichtbare partities
+koppel_bestand() {
+    local f="$1" dev i
+    dev="$(losetup -fP --show "$f")"
+    opruimen_bij "losetup -d '$dev'"
+    partprobe "$dev" >/dev/null 2>&1 || true
+    udevadm settle >/dev/null 2>&1 || true
+    # zonder udev (sommige omgevingen) de partitiebestanden zelf aanmaken
+    for i in 1 2 3 4 5 6 7 8 9; do
+        [ -e "/sys/block/${dev#/dev/}/${dev#/dev/}p$i/dev" ] || continue
+        # shellcheck disable=SC2046
+        [ -b "${dev}p$i" ] || mknod "${dev}p$i" b $(tr ':' ' ' < "/sys/block/${dev#/dev/}/${dev#/dev/}p$i/dev")
+    done
+    LOOP="$dev"
+}
+
+deelnaam() {  # deelnaam SCHIJF NUMMER  ->  /dev/sda1 of /dev/nvme0n1p1 of /dev/loop0p1
+    case "$1" in
+        *[0-9]) echo "${1}p$2" ;;
+        *) echo "${1}$2" ;;
+    esac
+}
+
+# //server/deel/pad  ->  koppelt het deel; LMAP wordt de lokale map.
+# Een deel dat al gekoppeld is, en een wachtwoord dat al gevraagd is, worden hergebruikt.
+declare -A GEMOUNT=() INLOG=()
+lokale_map() {
+    local p="$1" server deel rest mnt gebruiker g w cred
+    case "$p" in
+        //*)
+            nodig mount.cifs cifs-utils
+            server="$(echo "$p" | cut -d/ -f3)"
+            deel="$(echo "$p" | cut -d/ -f4)"
+            rest="$(echo "$p" | cut -d/ -f5-)"
+            [ -n "$server" ] && [ -n "$deel" ] || fout "Gebruik //server/deel/pad, bijvoorbeeld //192.168.1.55/Data/iDroid-basis"
+            if [ -z "${GEMOUNT[$server/$deel]:-}" ]; then
+                if [ -z "${INLOG[$server]:-}" ]; then
+                    gebruiker="${GEBRUIKER:-${SUDO_USER:-}}"
+                    read -r -p "Gebruikersnaam voor $server${gebruiker:+ [$gebruiker]}: " g || true
+                    [ -n "${g:-}" ] && gebruiker="$g"
+                    cred="$(mktemp)"; opruimen_bij "rm -f '$cred'"
+                    read -r -s -p "Wachtwoord van $gebruiker: " w; echo
+                    printf 'username=%s\npassword=%s\n' "$gebruiker" "$w" > "$cred"
+                    INLOG[$server]="$cred"
+                fi
+                tmpdir; mnt="$TMP"
+                mount -t cifs "//$server/$deel" "$mnt" -o "credentials=${INLOG[$server]},vers=3.1.1,uid=0" \
+                    || fout "Koppelen van //$server/$deel is niet gelukt (gebruikersnaam, wachtwoord en rechten gecontroleerd?)."
+                opruimen_bij "umount '$mnt'"
+                GEMOUNT[$server/$deel]="$mnt"
+            fi
+            LMAP="${GEMOUNT[$server/$deel]}/$rest"
+            ;;
+        *) LMAP="$p" ;;
+    esac
+}
+
+bevestig() {
+    [ "${JA:-0}" = 1 ] && return 0
+    local a
+    read -r -p "$1 Typ 'ja' om door te gaan: " a
+    [ "$a" = ja ] || fout "Afgebroken, er is niets veranderd."
+}
+
+# --- opslaan ----------------------------------------------------------------
+cmd_opslaan() {
+    local schijf="" doel="" naam=""
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --naam) naam="$2"; shift 2 ;;
+            *) if [ -z "$schijf" ]; then schijf="$1"; elif [ -z "$doel" ]; then doel="$1"; else fout "Te veel argumenten: $1"; fi; shift ;;
+        esac
+    done
+    [ -n "$schijf" ] && [ -n "$doel" ] || { gebruik; exit 1; }
+    nodig sgdisk gdisk; nodig zstd zstd; nodig lsblk util-linux; voortgang_aan
+    local dev="$schijf"
+    if [ -f "$schijf" ]; then koppel_bestand "$schijf"; dev="$LOOP"; fi
+    [ -b "$dev" ] || fout "$schijf is geen schijf of schijfbestand."
+
+    # partities zoeken: opstartpartitie (EFI) en het systeem (grootste ext4)
+    local esp="" root="" rootgrootte=0 p fstype parttype grootte
+    while IFS= read -r p; do
+        [ "$p" = "$dev" ] && continue
+        fstype="$(blkid -p -o value -s TYPE "$p" 2>/dev/null || true)"
+        parttype="$(blkid -p -o value -s PART_ENTRY_TYPE "$p" 2>/dev/null || true)"
+        grootte="$(blockdev --getsize64 "$p")"
+        if [ "${parttype,,}" = c12a7328-f81f-11d2-ba4b-00a0c93ec93b ]; then esp="$p"; fi
+        if [ "$fstype" = ext4 ] && [ "$grootte" -gt "$rootgrootte" ]; then root="$p"; rootgrootte="$grootte"; fi
+    done < <(lsblk -nrpo NAME "$dev")
+    [ -n "$root" ] || fout "Geen ext4-systeempartitie gevonden op $dev."
+    [ -n "$esp" ] || fout "Geen EFI-opstartpartitie gevonden op $dev (alleen UEFI-installaties worden ondersteund)."
+    for p in "$esp" "$root"; do
+        if [ -n "$(lsblk -nro MOUNTPOINTS "$p" | tr -d '[:space:]')" ]; then
+            fout "$p is in gebruik. Start de pc op vanaf het netwerk of een USB-stick (live) en probeer het opnieuw."
+        fi
+    done
+
+    if dumpe2fs -h "$root" 2>/dev/null | grep -q '^Filesystem state: *not clean'; then
+        fout "$root is niet netjes afgesloten. Voer eerst uit: e2fsck -f $root   en probeer het daarna opnieuw."
+    fi
+    local m; tmpdir; m="$TMP"
+    mount -o ro,noload "$root" "$m"; opruimen_bij "umount '$m'"
+    [ -d "$m/etc" ] || fout "$root lijkt geen Linux-systeem."
+    local ver os
+    ver="$(dpkg-query --admindir="$m/var/lib/dpkg" -W -f='${Version}' idroid-systeem 2>/dev/null || true)"
+    os="$(. "$m/etc/os-release" 2>/dev/null; echo "${PRETTY_NAME:-onbekend}")" || os=onbekend
+    [ -n "$naam" ] || naam="iDroid-${ver:-onbekend}-$(date +%Y%m%d)"
+    naam="$(printf '%s' "$naam" | tr -c 'A-Za-z0-9._-' '_')"
+
+    local map; lokale_map "$doel"; map="$LMAP"
+    mkdir -p "$map"
+    [ ! -e "$map/$naam" ] || fout "$map/$naam bestaat al. Kies een andere naam met --naam."
+    local tmp="$map/$naam.bezig"
+    rm -rf "$tmp"; mkdir "$tmp"
+
+    local used swap=0
+    used="$(df -B1 --output=used "$m" | tail -1 | tr -d ' ')"
+    [ -f "$m/swapfile" ] && swap="$(stat -c %s "$m/swapfile")"
+    melding "Systeem: $os (idroid-systeem ${ver:-?}), ongeveer $((used/MIB/1024)) GB in gebruik"
+    melding "Wegschrijven naar $map/$naam ..."
+
+    local pv=cat
+    command -v pv >/dev/null 2>&1 && pv="pv -pterb -s $used"
+    # Het systeem: alle bestanden met rechten en extra attributen (zoals Android-bestanden)
+    tar --numeric-owner --xattrs --xattrs-include='*' --acls --sparse --one-file-system \
+        --exclude=./swapfile --exclude=./lost+found --exclude='./var/cache/apt/archives/*.deb' \
+        -C "$m" -cf - . | $pv | zstd -T0 -3 -q -o "$tmp/root.tar.zst"
+    # De opstartpartitie: onbewerkt, die is klein
+    dd if="$esp" bs=4M status=none | zstd -T0 -3 -q -o "$tmp/efi.img.zst"
+
+    {
+        echo "VERSIE=$VERSIE"
+        echo "NAAM=$naam"
+        echo "DATUM=$(date -Is)"
+        echo "BESTAND_VAN=$(hostname)"
+        echo "OS='$os'"
+        echo "IDROID_VERSIE='${ver:-}'"
+        echo "SCHIJF_BYTES=$(blockdev --getsize64 "$dev")"
+        echo "ESP_BYTES=$(blockdev --getsize64 "$esp")"
+        echo "ESP_PARTUUID=$(blkid -o value -s PARTUUID "$esp" 2>/dev/null || true)"
+        echo "ROOT_BYTES=$(blockdev --getsize64 "$root")"
+        echo "ROOT_USED_BYTES=$used"
+        echo "ROOT_UUID=$(blkid -o value -s UUID "$root")"
+        echo "ROOT_LABEL='$(blkid -o value -s LABEL "$root" 2>/dev/null || true)'"
+        echo "ROOT_PARTUUID=$(blkid -o value -s PARTUUID "$root" 2>/dev/null || true)"
+        echo "SWAP_BYTES=$swap"
+    } > "$tmp/info.txt"
+    (cd "$tmp" && sha256sum root.tar.zst efi.img.zst info.txt > SHA256SUMS)
+    sync
+    mv "$tmp" "$map/$naam"
+    melding "Klaar: $map/$naam ($(du -sh "$map/$naam" | cut -f1))"
+}
+
+# --- een kopie lezen ------------------------------------------------------------
+kopie_openen() {  # zet KOPIEMAP en leest info.txt
+    local k; lokale_map "$1"; k="$LMAP"
+    [ -f "$k/info.txt" ] || fout "$1 is geen kopie van 'opslaan' (info.txt ontbreekt)."
+    KOPIEMAP="$k"
+    # shellcheck disable=SC1091
+    . "$k/info.txt"
+    if [ "${SNEL:-0}" != 1 ]; then
+        melding "Kopie controleren..."
+        (cd "$k" && sha256sum -c --quiet SHA256SUMS) || fout "De kopie is beschadigd of onvolledig."
+    fi
+}
+
+# Maakt de indeling, zet systeem en opstartpartitie neer. $1 = schijf (apparaat), $2 = totale root-grootte of leeg
+zet_neer() {
+    local dev="$1" rootgrootte="${2:-}" esp root esp_sect
+    nodig sgdisk gdisk; nodig zstd zstd; nodig mkfs.ext4 e2fsprogs; voortgang_aan
+    esp_sect=$((ESP_BYTES/512))
+    sgdisk --zap-all "$dev" >/dev/null 2>&1 || true
+    sgdisk -o "$dev" >/dev/null
+    sgdisk -n "1:2048:$((2048+esp_sect-1))" -t 1:ef00 -c 1:EFI ${ESP_PARTUUID:+-u "1:$ESP_PARTUUID"} "$dev" >/dev/null
+    if [ -n "$rootgrootte" ]; then
+        sgdisk -n "2:0:+$rootgrootte" -t 2:8300 -c 2:idroid ${ROOT_PARTUUID:+-u "2:$ROOT_PARTUUID"} "$dev" >/dev/null
+    else
+        sgdisk -n 2:0:0 -t 2:8300 -c 2:idroid ${ROOT_PARTUUID:+-u "2:$ROOT_PARTUUID"} "$dev" >/dev/null
+    fi
+    partprobe "$dev" >/dev/null 2>&1 || true
+    udevadm settle >/dev/null 2>&1 || true
+    local i
+    for i in 1 2; do
+        local d; d="$(deelnaam "$dev" "$i")"
+        if [ ! -b "$d" ] && [ -e "/sys/block/${dev#/dev/}/${d#/dev/}/dev" ]; then
+            # shellcheck disable=SC2046
+            mknod "$d" b $(tr ':' ' ' < "/sys/block/${dev#/dev/}/${d#/dev/}/dev")
+        fi
+        [ -b "$d" ] || fout "Partitie $d verscheen niet."
+    done
+    esp="$(deelnaam "$dev" 1)"; root="$(deelnaam "$dev" 2)"
+    local grootte; grootte="$(blockdev --getsize64 "$root")"
+    if [ "$grootte" -lt "$ROOT_BYTES" ] && [ "$grootte" -lt $((ROOT_USED_BYTES + ROOT_USED_BYTES/50 + 64*MIB)) ]; then
+        fout "Te weinig ruimte: de kopie heeft ca. $((ROOT_USED_BYTES/MIB/1024)) GB nodig, de partitie is $((grootte/MIB/1024)) GB."
+    fi
+    melding "Systeempartitie klaarmaken..."
+    mkfs.ext4 -F -q -U "$ROOT_UUID" ${ROOT_LABEL:+-L "$ROOT_LABEL"} "$root"
+    tmpdir; MNT="$TMP"
+    mount "$root" "$MNT"; opruimen_bij "umount '$MNT'"
+    melding "Systeem terugzetten..."
+    local pv=cat
+    command -v pv >/dev/null 2>&1 && pv="pv -pterb -s $(stat -c %s "$KOPIEMAP/root.tar.zst")"
+    $pv < "$KOPIEMAP/root.tar.zst" | zstd -dc | tar -C "$MNT" --numeric-owner --xattrs --xattrs-include='*' --acls -xpf -
+    if [ "${SWAP_BYTES:-0}" -gt 0 ]; then
+        melding "Wisselbestand (swap) opnieuw aanmaken..."
+        fallocate -l "$SWAP_BYTES" "$MNT/swapfile"; chmod 600 "$MNT/swapfile"; mkswap -q "$MNT/swapfile" >/dev/null
+    fi
+    melding "Opstartpartitie terugzetten..."
+    zstd -dc "$KOPIEMAP/efi.img.zst" | dd of="$esp" bs=4M conv=sparse,fsync status=none
+}
+
+# --- terugzetten ------------------------------------------------------------------
+cmd_terugzetten() {
+    local kopie="" schijf="" rg=""
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --root-grootte) rg="$2"; shift 2 ;;
+            --ja) JA=1; shift ;;
+            --snel) SNEL=1; shift ;;
+            *) if [ -z "$kopie" ]; then kopie="$1"; elif [ -z "$schijf" ]; then schijf="$1"; else fout "Te veel argumenten: $1"; fi; shift ;;
+        esac
+    done
+    [ -n "$kopie" ] && [ -n "$schijf" ] || { gebruik; exit 1; }
+    [ -b "$schijf" ] || fout "$schijf is geen schijf."
+    kopie_openen "$kopie"
+    if [ -n "$(lsblk -nro MOUNTPOINTS "$schijf" | tr -d '[:space:]')" ]; then
+        fout "$schijf (of een deel ervan) is in gebruik, of bevat de kopie zelf."
+    fi
+    echo "Kopie : $NAAM ($OS, gemaakt $DATUM)"
+    echo "Schijf: $schijf  $(lsblk -dno SIZE,MODEL "$schijf")"
+    bevestig "ALLES op $schijf wordt gewist."
+    zet_neer "$schijf" "$rg"
+    # Opstartvermelding in het BIOS/UEFI van deze pc, als die nog niet bestaat
+    if [ -d /sys/firmware/efi/efivars ]; then
+        command -v efibootmgr >/dev/null 2>&1 || apt-get install -y -qq efibootmgr >/dev/null 2>&1 || true
+        if command -v efibootmgr >/dev/null 2>&1 && ! efibootmgr -v 2>/dev/null | grep -qi "${ESP_PARTUUID:-nietbestaand}"; then
+            if efibootmgr -c -d "$schijf" -p 1 -L iDroid -l '\EFI\ubuntu\shimx64.efi' >/dev/null 2>&1; then
+                melding "Opstartvermelding 'iDroid' toegevoegd."
+            else
+                melding "Let op: opstartvermelding niet gelukt; kies de schijf zelf in het opstartmenu van de pc."
+            fi
+        fi
+    fi
+    sync
+    melding "Klaar. Start de pc opnieuw op zonder de live-stick/netwerk."
+}
+
+# --- opschonen (voor kopieën van de basis) -------------------------------------
+opschonen() {
+    local m="$1" f
+    melding "Opschonen: wifi-wachtwoorden, inloggegevens en pc-nummer eruit halen..."
+    rm -f "$m"/etc/NetworkManager/system-connections/* 2>/dev/null || true
+    # bestanden met inloggegevens voor netwerkschijven (credentials=...)
+    if [ -f "$m/etc/fstab" ]; then
+        { grep -ho 'credentials=[^, ]*' "$m/etc/fstab" 2>/dev/null || true; } | cut -d= -f2 | while read -r f; do rm -f "$m$f"; done
+    fi
+    rm -f "$m"/etc/zima.cred "$m"/etc/ssh/ssh_host_* "$m"/root/.bash_history "$m"/home/*/.bash_history 2>/dev/null || true
+    # Is er een ssh-server? Dan maakt die bij de eerste start nieuwe sleutels aan (anders start hij niet meer)
+    if [ -x "$m/usr/sbin/sshd" ]; then
+        mkdir -p "$m/etc/systemd/system/ssh.service.d"
+        printf '[Service]\nExecStartPre=\nExecStartPre=/usr/bin/ssh-keygen -A\nExecStartPre=/usr/sbin/sshd -t\n' \
+            > "$m/etc/systemd/system/ssh.service.d/nieuwe-sleutels.conf"
+    fi
+    : > "$m/etc/machine-id"
+    rm -f "$m/var/lib/dbus/machine-id" 2>/dev/null || true
+    ln -s /etc/machine-id "$m/var/lib/dbus/machine-id" 2>/dev/null || true
+}
+
+# --- netwerkschijf ----------------------------------------------------------------
+cmd_netwerkschijf() {
+    local kopie="" bestand="" grootte=64G schoon=0
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --grootte) grootte="$2"; shift 2 ;;
+            --opschonen) schoon=1; shift ;;
+            --snel) SNEL=1; shift ;;
+            *) if [ -z "$kopie" ]; then kopie="$1"; elif [ -z "$bestand" ]; then bestand="$1"; else fout "Te veel argumenten: $1"; fi; shift ;;
+        esac
+    done
+    [ -n "$kopie" ] && [ -n "$bestand" ] || { gebruik; exit 1; }
+    lokale_map "$bestand"; bestand="$LMAP"
+    [ ! -e "$bestand" ] || fout "$bestand bestaat al. Verwijder het eerst of kies een andere naam."
+    kopie_openen "$kopie"
+    mkdir -p "$(dirname "$bestand")"
+    truncate -s "$grootte" "$bestand"
+    local dev; koppel_bestand "$bestand"; dev="$LOOP"
+    # de root-partitie krijgt alles behalve de opstartpartitie en wat marge
+    local totaal rest
+    totaal="$(blockdev --getsize64 "$dev")"
+    rest=$(( (totaal - ESP_BYTES - 4*MIB) / MIB ))
+    zet_neer "$dev" "${rest}M"
+    opschonen_nu() { [ "$schoon" = 1 ] && opschonen "$MNT"; return 0; }
+    opschonen_nu
+    sync
+    melding "Klaar: $bestand ($grootte, neemt echt maar ca. $(du -h "$bestand" | cut -f1) in beslag)."
+    [ "$schoon" = 1 ] || melding "Let op: dit bestand bevat nog je wifi-wachtwoorden en inloggegevens (gebruik --opschonen voor extra pc's)."
+}
+
+# Schrijft (of werkt bij) het opties-bestand van een netwerkschijf. Bestaande MAC/EXTRA blijven staan.
+schrijf_opties() {  # bestand naam kernel uuid mac extra
+    local f="$1" naam="$2" kern="$3" uuid="$4" mac="$5" extra="$6"
+    if [ -f "$f" ]; then
+        [ -n "$mac" ] || mac="$(sed -n 's/^MAC=//p' "$f" | head -1)"
+        [ -n "$extra" ] || extra="$(sed -n 's/^EXTRA=//p' "$f" | head -1)"
+        [ -n "$uuid" ] || uuid="$(sed -n 's/^ROOT_UUID=//p' "$f" | head -1)"
+    fi
+    {
+        echo "# Door idroid-schijfkopie gemaakt. MAC en EXTRA mag je zelf aanpassen."
+        echo "NAAM=$naam"
+        echo "KERNEL=$kern"
+        echo "ROOT_UUID=$uuid"
+        echo "MAC=$mac"
+        echo "EXTRA=$extra"
+    } > "$f.nieuw"
+    mv -f "$f.nieuw" "$f"
+}
+
+# --- iSCSI klaarmaken -----------------------------------------------------------
+cmd_iscsi_klaarmaken() {
+    local bestand="" uit="" naam="" mac="" extra=""
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --naam) naam="$2"; shift 2 ;;
+            --mac) mac="$2"; shift 2 ;;
+            --extra) extra="$2"; shift 2 ;;
+            *) if [ -z "$bestand" ]; then bestand="$1"; elif [ -z "$uit" ]; then uit="$1"; else fout "Te veel argumenten: $1"; fi; shift ;;
+        esac
+    done
+    [ -n "$bestand" ] && [ -n "$uit" ] || { gebruik; exit 1; }
+    lokale_map "$bestand"; bestand="$LMAP"; lokale_map "$uit"; uit="$LMAP"
+    [ -f "$bestand" ] || fout "$bestand bestaat niet."
+    [ -n "$naam" ] || naam="$(basename "$bestand" .img)"
+    naam="$(printf '%s' "$naam" | tr -c 'A-Za-z0-9._-' '_')"
+    local dev root; koppel_bestand "$bestand"; dev="$LOOP"; root="$(deelnaam "$dev" 2)"
+    local m; tmpdir; m="$TMP"
+    mount "$root" "$m"; opruimen_bij "umount '$m'"
+    local uuid; uuid="$(blkid -o value -s UUID "$root")"
+
+    melding "iSCSI-onderdelen in het schijfbestand zetten (internet nodig)..."
+    for d in dev dev/pts proc sys; do mount --bind "/$d" "$m/$d"; opruimen_bij "umount '$m/$d'"; done
+    [ -e "$m/etc/resolv.conf" ] && cp -L "$m/etc/resolv.conf" "$m/etc/resolv.conf.schijfkopie" 2>/dev/null || true
+    cp -L /etc/resolv.conf "$m/etc/resolv.conf" 2>/dev/null || true
+    # ook op een systeem dat nooit is opgestart: geen diensten starten in de chroot
+    printf '#!/bin/sh\nexit 101\n' > "$m/usr/sbin/policy-rc.d"; chmod +x "$m/usr/sbin/policy-rc.d"
+    chroot "$m" /bin/bash -e <<'CHROOT'
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq
+apt-get install -y -qq open-iscsi >/dev/null
+# De netwerkkaart waarmee de pc opstart mag niet opnieuw ingesteld worden: de schijf hangt eraan
+mkdir -p /etc/netplan
+cat > /etc/netplan/02-netwerkschijf.yaml <<'NETPLAN'
+network:
+  version: 2
+  ethernets:
+    bekabeld:
+      match:
+        name: "e*"
+      dhcp4: true
+      critical: true
+      renderer: networkd
+NETPLAN
+chmod 600 /etc/netplan/02-netwerkschijf.yaml
+# alle netwerkstuurprogramma's in de initrd (de pc is onbekend)
+mkdir -p /etc/initramfs-tools/conf.d
+echo 'MODULES=most' > /etc/initramfs-tools/conf.d/netwerkschijf
+update-initramfs -u -k all >/dev/null
+CHROOT
+    rm -f "$m/usr/sbin/policy-rc.d"
+    # dit hulpmiddel zelf meegeven, zodat 'kernel-bijwerken' op de netwerk-pc beschikbaar is
+    install -D -m 755 "$0" "$m/usr/local/sbin/idroid-schijfkopie"
+    [ -e "$m/etc/resolv.conf.schijfkopie" ] && mv -f "$m/etc/resolv.conf.schijfkopie" "$m/etc/resolv.conf" || true
+
+    local kern="" k
+    for k in "$m"/boot/vmlinuz-*; do kern="$k"; done   # laatste in alfabetische volgorde
+    kern="${kern##*/vmlinuz-}"
+    [ -n "$kern" ] || fout "Geen kernel gevonden in het schijfbestand."
+    mkdir -p "$uit/$naam"
+    cp "$m/boot/vmlinuz-$kern" "$uit/$naam/vmlinuz"
+    cp "$m/boot/initrd.img-$kern" "$uit/$naam/initrd"
+    chmod a+r "$uit/$naam"/*
+    schrijf_opties "$uit/$naam/opties" "$naam" "$kern" "$uuid" "$mac" "$extra"
+    sync
+    melding "Klaar: kernel $kern staat in $uit/$naam"
+}
+
+# --- netwerkpc: alles in één keer -----------------------------------------------------
+cmd_netwerkpc() {
+    local kopie="" doel="" naam="" grootte=64G mac="" schoon=1 extra=""
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --grootte) grootte="$2"; shift 2 ;;
+            --mac) mac="$2"; shift 2 ;;
+            --extra) extra="$2"; shift 2 ;;
+            --niet-opschonen) schoon=0; shift ;;
+            --snel) SNEL=1; shift ;;
+            *) if [ -z "$kopie" ]; then kopie="$1"; elif [ -z "$doel" ]; then doel="$1"; elif [ -z "$naam" ]; then naam="$1"; else fout "Te veel argumenten: $1"; fi; shift ;;
+        esac
+    done
+    [ -n "$kopie" ] && [ -n "$doel" ] && [ -n "$naam" ] || { gebruik; exit 1; }
+    naam="$(printf '%s' "$naam" | tr -c 'A-Za-z0-9._-' '_')"
+    lokale_map "$doel"; doel="$LMAP"
+    mkdir -p "$doel"
+    local args=("$kopie" "$doel/$naam.img" --grootte "$grootte")
+    [ "$schoon" = 1 ] && args+=(--opschonen)
+    cmd_netwerkschijf "${args[@]}"
+    local a2=("$doel/$naam.img" "$doel" --naam "$naam")
+    [ -n "$mac" ] && a2+=(--mac "$mac")
+    [ -n "$extra" ] && a2+=(--extra "$extra")
+    cmd_iscsi_klaarmaken "${a2[@]}"
+    melding "De netwerkschijf '$naam' staat klaar. De server pakt hem binnen een minuut op."
+}
+
+# --- kernel bijwerken (op de pc die van de netwerkschijf draait) -----------------
+cmd_kernel_bijwerken() {
+    local uit="" naam=""
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --naam) naam="$2"; shift 2 ;;
+            *) if [ -z "$uit" ]; then uit="$1"; else fout "Te veel argumenten: $1"; fi; shift ;;
+        esac
+    done
+    [ -n "$uit" ] || { gebruik; exit 1; }
+    if [ -z "$naam" ]; then
+        naam="$(tr ' ' '\n' < /proc/cmdline | sed -n 's/^ISCSI_INITIATOR=.*://p' | head -1)"
+    fi
+    [ -n "$naam" ] || fout "Deze pc draait niet van een netwerkschijf. Geef de naam op met --naam."
+    lokale_map "$uit"; uit="$LMAP"
+    [ -d "$uit/$naam" ] || fout "$uit/$naam bestaat niet (klopt de naam van de netwerkschijf?)."
+    local kern="" k
+    for k in /boot/vmlinuz-*; do kern="$k"; done
+    kern="${kern##*/vmlinuz-}"
+    [ -f "/boot/initrd.img-$kern" ] || fout "Geen kernel met initrd gevonden in /boot."
+    local uuid; uuid="$(findmnt -no UUID /)"
+    cp "/boot/vmlinuz-$kern" "$uit/$naam/vmlinuz.nieuw"
+    cp "/boot/initrd.img-$kern" "$uit/$naam/initrd.nieuw"
+    chmod a+r "$uit/$naam/vmlinuz.nieuw" "$uit/$naam/initrd.nieuw"
+    mv -f "$uit/$naam/vmlinuz.nieuw" "$uit/$naam/vmlinuz"
+    mv -f "$uit/$naam/initrd.nieuw" "$uit/$naam/initrd"
+    schrijf_opties "$uit/$naam/opties" "$naam" "$kern" "$uuid" "" ""
+    sync
+    melding "Klaar: kernel $kern staat op de server. Hij wordt bij de volgende opstart gebruikt."
+}
+
+# --- start ----------------------------------------------------------------------
+opdracht="${1:-}"; [ $# -gt 0 ] && shift
+case "$opdracht" in
+    opslaan) cmd_opslaan "$@" ;;
+    terugzetten) cmd_terugzetten "$@" ;;
+    netwerkschijf) cmd_netwerkschijf "$@" ;;
+    iscsi-klaarmaken) cmd_iscsi_klaarmaken "$@" ;;
+    kernel-bijwerken) cmd_kernel_bijwerken "$@" ;;
+    netwerkpc) cmd_netwerkpc "$@" ;;
+    ""|-h|--help|help) gebruik ;;
+    *) echo "Onbekende opdracht: $opdracht" >&2; gebruik; exit 1 ;;
+esac
