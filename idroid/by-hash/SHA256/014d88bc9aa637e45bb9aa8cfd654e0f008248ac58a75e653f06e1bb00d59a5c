@@ -1,0 +1,76 @@
+Package: idroid-systeem
+Architecture: all
+Version: 1.1
+Priority: optional
+Section: metapackages
+Maintainer: iDroid <idroid@invalid>
+Depends: systemd
+Recommends: alsa-utils, appstream, ark, avahi-daemon, bash-completion, bluedevil, bluez, breeze, breeze-gtk-theme, btrfs-progs, ca-certificates, cups, curl, dolphin, dosfstools, e2fsprogs, efibootmgr, exfatprogs, fonts-hack, fonts-liberation, fonts-noto-color-emoji, fonts-noto-core, gdisk, gpg, grub-efi-amd64, grub-efi-amd64-signed, grub-pc-bin, grub2-common, gwenview, hunspell-nl, initramfs-tools, ipp-usb, iw, kate, kcalc, kde-config-gtk-style, kde-config-sddm, kde-spectacle, kdialog, kio-extras, konsole, kscreen, kwin-wayland, kwin-x11, language-pack-kde-nl, language-pack-nl, less, libgl1-mesa-dri, libnotify-bin, libvulkan1, linux-firmware, linux-image-generic-hwe-24.04, mesa-vulkan-drivers, modemmanager, nano, network-manager, ntfs-3g, okular, os-prober, packagekit, parted, pciutils, pipewire, pipewire-alsa, pipewire-pulse, pkexec, plasma-desktop, plasma-discover, plasma-nm, plasma-pa, plasma-systemmonitor, plasma-workspace, plasma-workspace-wayland, polkit-kde-agent-1, powerdevil, print-manager, qml-module-qtquick-window2, qml-module-qtquick2, sddm, sddm-theme-breeze, shim-signed, squashfs-tools, sudo, systemd-resolved, systemsettings, ubuntu-minimal, ubuntu-standard, udisks2, unzip, upower, usbutils, virtualbox-guest-utils, virtualbox-guest-x11, wget, wireless-regdb, wireplumber, wpasupplicant, xdg-desktop-portal-kde, xdg-user-dirs, xdg-utils, xserver-xorg-core, xserver-xorg-input-libinput, xserver-xorg-video-all, xwayland, zip
+Filename: pool/idroid-systeem_1.1_all.deb
+Size: 1031920
+MD5sum: 0fad334b504914ae4ac74b39feac1911
+SHA1: a2a0b837f9034bb2b10ee5d019528318871947bc
+SHA256: 1e8e31ebb8db6d282c54957f653dbcbc9aaad1594311dcb5a0f1948030796430
+SHA512: 5ce48ebd33edae7144220efa7adc4ed0ad376cdc0530d5842ad15fea913caf89ece5e561ac25332f377cd7d8854ed9285f3454e1c2185ceafe8560d1b4a16bab
+Description: iDroid-instellingen, hulpprogramma's en updates
+ Alles wat iDroid anders maakt dan gewoon Ubuntu. Nieuwe versies van dit
+ pakket brengen wijzigingen naar computers waarop iDroid al staat, zonder
+ dat opnieuw installeren nodig is.
+
+Package: idroid-systeem
+Architecture: all
+Version: 1.2
+Priority: optional
+Section: metapackages
+Maintainer: iDroid <idroid@invalid>
+Depends: systemd
+Recommends: alsa-utils, appstream, ark, avahi-daemon, bash-completion, bluedevil, bluez, breeze, breeze-gtk-theme, btrfs-progs, ca-certificates, cups, curl, dolphin, dosfstools, e2fsprogs, efibootmgr, exfatprogs, fonts-hack, fonts-liberation, fonts-noto-color-emoji, fonts-noto-core, gdisk, gpg, grub-efi-amd64, grub-efi-amd64-signed, grub-pc-bin, grub2-common, gwenview, hunspell-nl, initramfs-tools, ipp-usb, iw, kate, kcalc, kde-config-gtk-style, kde-config-sddm, kde-spectacle, kdialog, kio-extras, konsole, kscreen, kwin-wayland, kwin-x11, language-pack-kde-nl, language-pack-nl, less, libgl1-mesa-dri, libnotify-bin, libvulkan1, linux-firmware, linux-image-generic-hwe-24.04, mesa-vulkan-drivers, modemmanager, nano, network-manager, ntfs-3g, okular, os-prober, packagekit, parted, pciutils, pipewire, pipewire-alsa, pipewire-pulse, pkexec, plasma-desktop, plasma-discover, plasma-nm, plasma-pa, plasma-systemmonitor, plasma-workspace, plasma-workspace-wayland, polkit-kde-agent-1, powerdevil, print-manager, qml-module-qtquick-window2, qml-module-qtquick2, sddm, sddm-theme-breeze, shim-signed, squashfs-tools, sudo, systemd-resolved, systemd-timesyncd, systemsettings, ubuntu-minimal, ubuntu-standard, udisks2, unzip, upower, usbutils, virtualbox-guest-utils, virtualbox-guest-x11, wget, wireless-regdb, wireplumber, wpasupplicant, xdg-desktop-portal-kde, xdg-user-dirs, xdg-utils, xserver-xorg-core, xserver-xorg-input-libinput, xserver-xorg-video-all, xwayland, zip
+Filename: pool/idroid-systeem_1.2_all.deb
+Size: 1032098
+MD5sum: 83c5d0ba74ec131e82079897615101a6
+SHA1: d048fdfda0db76098444522f231a53167123fa4a
+SHA256: dc7058d96f3932ff58f95d9b829f21ac819e8b3ae9fdc694433585816c457fea
+SHA512: e32212133fe4f9c2ea45fd63f9c98d625f6224b42694ff2df872627e8301ce42cab59470d387f12aca6b3b1b8911ceba88a693673f8dcc857ca54c68802a0cdd
+Description: iDroid-instellingen, hulpprogramma's en updates
+ Alles wat iDroid anders maakt dan gewoon Ubuntu. Nieuwe versies van dit
+ pakket brengen wijzigingen naar computers waarop iDroid al staat, zonder
+ dat opnieuw installeren nodig is.
+
+Package: idroid-systeem
+Architecture: all
+Version: 1.3.1
+Priority: optional
+Section: metapackages
+Maintainer: iDroid <idroid@invalid>
+Depends: systemd
+Recommends: alsa-utils, appstream, ark, avahi-daemon, bash-completion, bluedevil, bluez, breeze, breeze-gtk-theme, btrfs-progs, ca-certificates, cifs-utils, cups, curl, dolphin, dosfstools, e2fsprogs, efibootmgr, exfatprogs, fonts-hack, fonts-liberation, fonts-noto-color-emoji, fonts-noto-core, gdisk, gpg, grub-efi-amd64, grub-efi-amd64-signed, grub-pc-bin, grub2-common, gwenview, hunspell-nl, initramfs-tools, ipp-usb, iw, kate, kcalc, kde-config-gtk-style, kde-config-sddm, kde-spectacle, kdialog, kio-extras, konsole, kscreen, kwin-wayland, kwin-x11, language-pack-kde-nl, language-pack-nl, less, libgl1-mesa-dri, libnotify-bin, libnss-mdns, libvulkan1, linux-firmware, linux-image-generic-hwe-24.04, mesa-vulkan-drivers, modemmanager, nano, network-manager, ntfs-3g, okular, os-prober, packagekit, parted, pciutils, pipewire, pipewire-alsa, pipewire-pulse, pkexec, plasma-desktop, plasma-discover, plasma-nm, plasma-pa, plasma-systemmonitor, plasma-workspace, plasma-workspace-wayland, polkit-kde-agent-1, powerdevil, print-manager, qml-module-qtquick-window2, qml-module-qtquick2, sddm, sddm-theme-breeze, shim-signed, smbclient, squashfs-tools, sudo, systemd-resolved, systemd-timesyncd, systemsettings, ubuntu-minimal, ubuntu-standard, udisks2, unzip, upower, usbutils, virtualbox-guest-utils, virtualbox-guest-x11, wget, wireless-regdb, wireplumber, wpasupplicant, xdg-desktop-portal-kde, xdg-user-dirs, xdg-utils, xserver-xorg-core, xserver-xorg-input-libinput, xserver-xorg-video-all, xwayland, zip
+Filename: pool/idroid-systeem_1.3.1_all.deb
+Size: 1032380
+MD5sum: 5e5d5bb92bc67f17cb4c517138290fc5
+SHA1: e0c75c0eb31014019bdc47087ff8135495ed72f7
+SHA256: 2fe8f5160dc79698c20366116d42fd3823d78b7cc2b1ba6051324758c38b37a4
+SHA512: b4842678c4ba55cf75f9c132790adfaf1b48d58a3589492a18ab299a7ba0ce2de75e288f507aedb2d56741bf3f0e45c8a6d77d18bf2086dbbf8f0be2d47f2fae
+Description: iDroid-instellingen, hulpprogramma's en updates
+ Alles wat iDroid anders maakt dan gewoon Ubuntu. Nieuwe versies van dit
+ pakket brengen wijzigingen naar computers waarop iDroid al staat, zonder
+ dat opnieuw installeren nodig is.
+
+Package: idroid-systeem
+Architecture: all
+Version: 1.3
+Priority: optional
+Section: metapackages
+Maintainer: iDroid <idroid@invalid>
+Depends: systemd
+Recommends: alsa-utils, appstream, ark, avahi-daemon, bash-completion, bluedevil, bluez, breeze, breeze-gtk-theme, btrfs-progs, ca-certificates, cifs-utils, cups, curl, dolphin, dosfstools, e2fsprogs, efibootmgr, exfatprogs, fonts-hack, fonts-liberation, fonts-noto-color-emoji, fonts-noto-core, gdisk, gpg, grub-efi-amd64, grub-efi-amd64-signed, grub-pc-bin, grub2-common, gwenview, hunspell-nl, initramfs-tools, ipp-usb, iw, kate, kcalc, kde-config-gtk-style, kde-config-sddm, kde-spectacle, kdialog, kio-extras, konsole, kscreen, kwin-wayland, kwin-x11, language-pack-kde-nl, language-pack-nl, less, libgl1-mesa-dri, libnotify-bin, libnss-mdns, libvulkan1, linux-firmware, linux-image-generic-hwe-24.04, mesa-vulkan-drivers, modemmanager, nano, network-manager, ntfs-3g, okular, os-prober, packagekit, parted, pciutils, pipewire, pipewire-alsa, pipewire-pulse, pkexec, plasma-desktop, plasma-discover, plasma-nm, plasma-pa, plasma-systemmonitor, plasma-workspace, plasma-workspace-wayland, polkit-kde-agent-1, powerdevil, print-manager, qml-module-qtquick-window2, qml-module-qtquick2, sddm, sddm-theme-breeze, shim-signed, smbclient, squashfs-tools, sudo, systemd-resolved, systemd-timesyncd, systemsettings, ubuntu-minimal, ubuntu-standard, udisks2, unzip, upower, usbutils, virtualbox-guest-utils, virtualbox-guest-x11, wget, wireless-regdb, wireplumber, wpasupplicant, xdg-desktop-portal-kde, xdg-user-dirs, xdg-utils, xserver-xorg-core, xserver-xorg-input-libinput, xserver-xorg-video-all, xwayland, zip
+Filename: pool/idroid-systeem_1.3_all.deb
+Size: 1032274
+MD5sum: cd833af513546fc6823bf9a5c2d51944
+SHA1: 385422ddc0997c7c1e6ffc871de4c7cb6d25cebc
+SHA256: 79ba5a54368cb2b4dcf5cc47d602388505e877c2666dd1de22f619a8c80ea07b
+SHA512: 84bb107a5fdc53db51789f782d1e98ac4be62868411383e99b91e61d2c54896e8c6bfffdb5d5d935bccaf3ff0b58816dbce629685b6d437c3e0f03e6df24cc67
+Description: iDroid-instellingen, hulpprogramma's en updates
+ Alles wat iDroid anders maakt dan gewoon Ubuntu. Nieuwe versies van dit
+ pakket brengen wijzigingen naar computers waarop iDroid al staat, zonder
+ dat opnieuw installeren nodig is.
+
