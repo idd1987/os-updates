@@ -417,13 +417,18 @@ cmd_iscsi_klaarmaken() {
 
     melding "iSCSI-onderdelen in het schijfbestand zetten (internet nodig)..."
     for d in dev dev/pts proc sys; do mount --bind "/$d" "$m/$d"; opruimen_bij "umount '$m/$d'"; done
-    [ -e "$m/etc/resolv.conf" ] && cp -L "$m/etc/resolv.conf" "$m/etc/resolv.conf.schijfkopie" 2>/dev/null || true
-    cp -L /etc/resolv.conf "$m/etc/resolv.conf" 2>/dev/null || true
+    # DNS in de chroot. In een echt systeem is /etc/resolv.conf een verwijzing die in de chroot nergens
+    # heen wijst; die zetten we tijdelijk opzij en zetten we aan het eind (ook bij een fout) terug.
+    local rc="$m/etc/resolv.conf"
+    if [ -L "$rc" ] || [ -e "$rc" ]; then mv -f "$rc" "$rc.schijfkopie"; fi
+    cp -L /etc/resolv.conf "$rc"
+    opruimen_bij "rm -f '$rc'; if [ -L '$rc.schijfkopie' ] || [ -e '$rc.schijfkopie' ]; then mv -f '$rc.schijfkopie' '$rc'; fi"
     # ook op een systeem dat nooit is opgestart: geen diensten starten in de chroot
     printf '#!/bin/sh\nexit 101\n' > "$m/usr/sbin/policy-rc.d"; chmod +x "$m/usr/sbin/policy-rc.d"
+    opruimen_bij "rm -f '$m/usr/sbin/policy-rc.d'"
     chroot "$m" /bin/bash -e <<'CHROOT'
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq
+apt-get update -qq || true
 apt-get install -y -qq open-iscsi >/dev/null
 # De netwerkkaart waarmee de pc opstart mag niet opnieuw ingesteld worden: de schijf hangt eraan
 mkdir -p /etc/netplan
@@ -444,14 +449,12 @@ mkdir -p /etc/initramfs-tools/conf.d
 echo 'MODULES=most' > /etc/initramfs-tools/conf.d/netwerkschijf
 update-initramfs -u -k all >/dev/null
 CHROOT
-    rm -f "$m/usr/sbin/policy-rc.d"
     # dit hulpmiddel zelf meegeven, zodat 'kernel-bijwerken' op de netwerk-pc beschikbaar is
     install -D -m 755 "$0" "$m/usr/local/sbin/idroid-schijfkopie"
-    [ -e "$m/etc/resolv.conf.schijfkopie" ] && mv -f "$m/etc/resolv.conf.schijfkopie" "$m/etc/resolv.conf" || true
 
-    local kern="" k
-    for k in "$m"/boot/vmlinuz-*; do kern="$k"; done   # laatste in alfabetische volgorde
-    kern="${kern##*/vmlinuz-}"
+    # nieuwste kernel (op versie sorteren: 6.8.0-101 komt na 6.8.0-87)
+    local kern=""
+    kern="$(ls "$m"/boot/ 2>/dev/null | sed -n 's/^vmlinuz-//p' | sort -V | tail -1)"
     [ -n "$kern" ] || fout "Geen kernel gevonden in het schijfbestand."
     mkdir -p "$uit/$naam"
     cp "$m/boot/vmlinuz-$kern" "$uit/$naam/vmlinuz"
@@ -508,9 +511,8 @@ cmd_kernel_bijwerken() {
     [ -n "$naam" ] || fout "Deze pc draait niet van een netwerkschijf. Geef de naam op met --naam."
     lokale_map "$uit"; uit="$LMAP"
     [ -d "$uit/$naam" ] || fout "$uit/$naam bestaat niet (klopt de naam van de netwerkschijf?)."
-    local kern="" k
-    for k in /boot/vmlinuz-*; do kern="$k"; done
-    kern="${kern##*/vmlinuz-}"
+    local kern=""
+    kern="$(ls /boot/ 2>/dev/null | sed -n 's/^vmlinuz-//p' | sort -V | tail -1)"
     [ -f "/boot/initrd.img-$kern" ] || fout "Geen kernel met initrd gevonden in /boot."
     local uuid; uuid="$(findmnt -no UUID /)"
     cp "/boot/vmlinuz-$kern" "$uit/$naam/vmlinuz.nieuw"
