@@ -2,16 +2,16 @@
 Hash: SHA512
 
 Acquire-By-Hash: yes
-Date: Mon, 07 Dec 2026 15:33:43 +0000
+Date: Mon, 07 Dec 2026 17:26:49 +0000
 Label: idroid
 Origin: idroid
 SHA256:
- 014d88bc9aa637e45bb9aa8cfd654e0f008248ac58a75e653f06e1bb00d59a5c             8949 Packages
- 666160535deb73596de12c354ec54deb80db566734f4d61cf81a508c101bad5d             1927 Packages.gz
+ f0ca01b2646946a57eb22608c96ef33b5e6448ad699587d3c8213f1ceac71b94            11208 Packages
+ ed08b8328900fd6727fddba5f476bfd2d788a382b7eff0692784fbc1deaa40d3             2128 Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iHUEARYKAB0WIQR6KpB1uwk6FeiMRtKcZNcXc+sM5wUCaxbR1wAKCRCcZNcXc+sM
-57IaAQCQITRUljJWaZ3wC+JUOANdrXFLkquNBWmsB6thjTzpcQEA7nstuJZH/ROc
-nTnN++Ffp2LeSGzztljlMr6Ukm7IqQ4=
-=oSvI
+iHUEARYKAB0WIQR6KpB1uwk6FeiMRtKcZNcXc+sM5wUCaxbsWQAKCRCcZNcXc+sM
+5xaDAQCFhoI9Fhw0GJZtaqBhd8C3BIztofKk0aJKzjaJ0AObdAEA5/ljnVv6fJpZ
+czIe+GvBLXvcCF2UHBmf9vL13aRBPQo=
+=CTFp
 -----END PGP SIGNATURE-----
