@@ -50,12 +50,19 @@ TEKST
 # --- hulpfuncties -------------------------------------------------------------
 [ "$(id -u)" = 0 ] || fout "Draai dit als root (zet 'sudo' ervoor)."
 
-voortgang_aan() { command -v pv >/dev/null 2>&1 || apt-get install -y -qq pv >/dev/null 2>&1 || true; }
+# Pakketlijsten ontbreken vaak in een live-systeem: één keer verversen vóór het eerste installeren
+APT_VERS=0
+apt_installeer() {
+    if [ "$APT_VERS" = 0 ]; then apt-get update -qq >/dev/null 2>&1 || true; APT_VERS=1; fi
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$@" >/dev/null 2>&1
+}
+
+voortgang_aan() { command -v pv >/dev/null 2>&1 || apt_installeer pv || true; }
 
 nodig() {  # nodig COMMANDO PAKKET
     command -v "$1" >/dev/null 2>&1 && return 0
     melding "$1 ontbreekt, pakket $2 wordt geïnstalleerd..."
-    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$2" >/dev/null 2>&1 || true
+    apt_installeer "$2" || true
     command -v "$1" >/dev/null 2>&1 || fout "Kan $1 niet installeren (pakket $2). Is er internet?"
 }
 
@@ -304,7 +311,7 @@ cmd_terugzetten() {
     zet_neer "$schijf" "$rg"
     # Opstartvermelding in het BIOS/UEFI van deze pc, als die nog niet bestaat
     if [ -d /sys/firmware/efi/efivars ]; then
-        command -v efibootmgr >/dev/null 2>&1 || apt-get install -y -qq efibootmgr >/dev/null 2>&1 || true
+        command -v efibootmgr >/dev/null 2>&1 || apt_installeer efibootmgr || true
         if command -v efibootmgr >/dev/null 2>&1 && ! efibootmgr -v 2>/dev/null | grep -qi "${ESP_PARTUUID:-nietbestaand}"; then
             if efibootmgr -c -d "$schijf" -p 1 -L iDroid -l '\EFI\ubuntu\shimx64.efi' >/dev/null 2>&1; then
                 melding "Opstartvermelding 'iDroid' toegevoegd."
