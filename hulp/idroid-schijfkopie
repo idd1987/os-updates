@@ -34,10 +34,13 @@ Gebruik (als root):
       --opschonen haalt wifi-wachtwoorden, opgeslagen inloggegevens en het
       pc-nummer eruit, zodat je er veilig meerdere pc's mee kunt maken.
 
-  idroid-schijfkopie iscsi-klaarmaken BESTAND.img UITVOERMAP [--naam NAAM] [--mac aa:bb:cc:dd:ee:ff]
+  idroid-schijfkopie iscsi-klaarmaken BESTAND.img UITVOERMAP [--naam NAAM] [--mac aa:bb:cc:dd:ee:ff] [--uuid-vernieuwen]
       Zet iSCSI-ondersteuning in het schijfbestand en zet het opstartbestand
       (kernel + initrd) voor de netwerkopstart in UITVOERMAP. Met --mac start de
       pc met dat MAC-adres na 5 seconden vanzelf van deze netwerkschijf.
+      --uuid-vernieuwen geeft de schijf in het bestand nieuwe nummers (UUID), voor
+      een bestand dat nog dezelfde nummers heeft als de schijf in de pc (gebeurt
+      vanzelf als dat zo blijkt te zijn).
 
   idroid-schijfkopie kernel-bijwerken UITVOERMAP [--naam NAAM]
       Draai dit op de pc die van de netwerkschijf draait, na een kernel-update:
@@ -98,6 +101,28 @@ deelnaam() {  # deelnaam SCHIJF NUMMER  ->  /dev/sda1 of /dev/nvme0n1p1 of /dev/
         *[0-9]) echo "${1}p$2" ;;
         *) echo "${1}$2" ;;
     esac
+}
+
+# Nummers (UUID) vervangen in de bestanden van een kopie die ze gebruiken (fstab, initramfs, grub)
+id_wissel() {  # id_wissel MAP OUD NIEUW
+    local m="$1" oud="$2" nieuw="$3" f
+    { [ -n "$oud" ] && [ -n "$nieuw" ] && [ "$oud" != "$nieuw" ]; } || return 0
+    for f in "$m/etc/fstab" "$m"/etc/initramfs-tools/conf.d/* "$m/etc/default/grub" "$m"/etc/default/grub.d/*; do
+        if [ -f "$f" ] && grep -qF -- "$oud" "$f"; then sed -i "s/$oud/$nieuw/g" "$f"; fi
+    done
+}
+
+# Geeft een opstartpartitie (FAT) een nieuw willekeurig serienummer; NIEUW_VAT_ID wordt het nieuwe UUID
+nieuw_vat_id() {  # nieuw_vat_id PARTITIE
+    nodig fatlabel dosfstools
+    local id; id="$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n' | tr 'a-f' 'A-F')"
+    fatlabel -i "$1" "$id" >/dev/null
+    NIEUW_VAT_ID="$(blkid -p -o value -s UUID "$1")"
+}
+
+# Staat dit nummer (UUID) ook op een ander apparaat in deze pc?
+uuid_dubbel() {  # uuid_dubbel UUID APPARAAT
+    blkid -c /dev/null -o device -t "UUID=$1" 2>/dev/null | grep -vxF -- "$2" | grep -q .
 }
 
 # //server/deel/pad  ->  koppelt het deel; LMAP wordt de lokale map.
@@ -250,11 +275,14 @@ zet_neer() {
     esp_sect=$((ESP_BYTES/512))
     sgdisk --zap-all "$dev" >/dev/null 2>&1 || true
     sgdisk -o "$dev" >/dev/null
-    sgdisk -n "1:2048:$((2048+esp_sect-1))" -t 1:ef00 -c 1:EFI ${ESP_PARTUUID:+-u "1:$ESP_PARTUUID"} "$dev" >/dev/null
+    # NIEUW_ID=1 (netwerkschijf): eigen, nieuwe nummers, zodat ze niet dubbel voorkomen met de schijf in de pc
+    local epu="${ESP_PARTUUID:-}" rpu="${ROOT_PARTUUID:-}" ruuid="$ROOT_UUID"
+    if [ "${NIEUW_ID:-0}" = 1 ]; then epu=""; rpu=""; ruuid=""; fi
+    sgdisk -n "1:2048:$((2048+esp_sect-1))" -t 1:ef00 -c 1:EFI ${epu:+-u "1:$epu"} "$dev" >/dev/null
     if [ -n "$rootgrootte" ]; then
-        sgdisk -n "2:0:+$rootgrootte" -t 2:8300 -c 2:idroid ${ROOT_PARTUUID:+-u "2:$ROOT_PARTUUID"} "$dev" >/dev/null
+        sgdisk -n "2:0:+$rootgrootte" -t 2:8300 -c 2:idroid ${rpu:+-u "2:$rpu"} "$dev" >/dev/null
     else
-        sgdisk -n 2:0:0 -t 2:8300 -c 2:idroid ${ROOT_PARTUUID:+-u "2:$ROOT_PARTUUID"} "$dev" >/dev/null
+        sgdisk -n 2:0:0 -t 2:8300 -c 2:idroid ${rpu:+-u "2:$rpu"} "$dev" >/dev/null
     fi
     partprobe "$dev" >/dev/null 2>&1 || true
     udevadm settle >/dev/null 2>&1 || true
@@ -273,7 +301,7 @@ zet_neer() {
         fout "Te weinig ruimte: de kopie heeft ca. $((ROOT_USED_BYTES/MIB/1024)) GB nodig, de partitie is $((grootte/MIB/1024)) GB."
     fi
     melding "Systeempartitie klaarmaken..."
-    mkfs.ext4 -F -q -U "$ROOT_UUID" ${ROOT_LABEL:+-L "$ROOT_LABEL"} "$root"
+    mkfs.ext4 -F -q ${ruuid:+-U "$ruuid"} ${ROOT_LABEL:+-L "$ROOT_LABEL"} "$root"
     tmpdir; MNT="$TMP"
     mount "$root" "$MNT"; opruimen_bij "umount '$MNT'"
     melding "Systeem terugzetten..."
@@ -286,6 +314,13 @@ zet_neer() {
     fi
     melding "Opstartpartitie terugzetten..."
     zstd -dc "$KOPIEMAP/efi.img.zst" | dd of="$esp" bs=4M conv=sparse,fsync status=none
+    if [ "${NIEUW_ID:-0}" = 1 ]; then
+        # nieuwe nummers in het systeem zelf doorgeven (fstab e.d.)
+        local oud_esp; oud_esp="$(blkid -p -o value -s UUID "$esp" 2>/dev/null || true)"
+        nieuw_vat_id "$esp"
+        id_wissel "$MNT" "$oud_esp" "$NIEUW_VAT_ID"
+        id_wissel "$MNT" "$ROOT_UUID" "$(blkid -p -o value -s UUID "$root")"
+    fi
 }
 
 # --- terugzetten ------------------------------------------------------------------
@@ -367,7 +402,7 @@ cmd_netwerkschijf() {
     local totaal rest
     totaal="$(blockdev --getsize64 "$dev")"
     rest=$(( (totaal - ESP_BYTES - 4*MIB) / MIB ))
-    zet_neer "$dev" "${rest}M"
+    NIEUW_ID=1 zet_neer "$dev" "${rest}M"
     opschonen_nu() { [ "$schoon" = 1 ] && opschonen "$MNT"; return 0; }
     opschonen_nu
     sync
@@ -396,12 +431,13 @@ schrijf_opties() {  # bestand naam kernel uuid mac extra
 
 # --- iSCSI klaarmaken -----------------------------------------------------------
 cmd_iscsi_klaarmaken() {
-    local bestand="" uit="" naam="" mac="" extra=""
+    local bestand="" uit="" naam="" mac="" extra="" vernieuw=0
     while [ $# -gt 0 ]; do
         case "$1" in
             --naam) naam="$2"; shift 2 ;;
             --mac) mac="$2"; shift 2 ;;
             --extra) extra="$2"; shift 2 ;;
+            --uuid-vernieuwen) vernieuw=1; shift ;;
             *) if [ -z "$bestand" ]; then bestand="$1"; elif [ -z "$uit" ]; then uit="$1"; else fout "Te veel argumenten: $1"; fi; shift ;;
         esac
     done
@@ -410,10 +446,32 @@ cmd_iscsi_klaarmaken() {
     [ -f "$bestand" ] || fout "$bestand bestaat niet."
     [ -n "$naam" ] || naam="$(basename "$bestand" .img)"
     naam="$(printf '%s' "$naam" | tr -c 'A-Za-z0-9._-' '_')"
-    local dev root; koppel_bestand "$bestand"; dev="$LOOP"; root="$(deelnaam "$dev" 2)"
+    local dev root esp; koppel_bestand "$bestand"; dev="$LOOP"; root="$(deelnaam "$dev" 2)"; esp="$(deelnaam "$dev" 1)"
+    # Dezelfde nummers (UUID) als de schijf in deze pc? Dan kan de pc de verkeerde schijf pakken: vernieuwen.
+    local oud_root oud_esp=""
+    oud_root="$(blkid -p -o value -s UUID "$root")"
+    if [ "$vernieuw" != 1 ] && uuid_dubbel "$oud_root" "$root"; then
+        melding "Dit schijfbestand heeft dezelfde nummers (UUID) als een schijf in deze pc: ze worden vernieuwd."
+        vernieuw=1
+    fi
+    if [ "$vernieuw" = 1 ]; then
+        local fsrc=0
+        e2fsck -fy "$root" >/dev/null 2>&1 || fsrc=$?
+        [ "$fsrc" -le 2 ] || fout "Het bestandssysteem in $bestand is niet in orde (e2fsck code $fsrc)."
+        tune2fs -U random "$root" >/dev/null
+        if [ -b "$esp" ] && [ "$(blkid -p -o value -s TYPE "$esp" 2>/dev/null || true)" = vfat ]; then
+            oud_esp="$(blkid -p -o value -s UUID "$esp")"
+            nieuw_vat_id "$esp"
+        fi
+    fi
     local m; tmpdir; m="$TMP"
     mount "$root" "$m"; opruimen_bij "umount '$m'"
-    local uuid; uuid="$(blkid -o value -s UUID "$root")"
+    local uuid; uuid="$(blkid -p -o value -s UUID "$root")"
+    if [ "$vernieuw" = 1 ]; then
+        id_wissel "$m" "$oud_root" "$uuid"
+        [ -z "$oud_esp" ] || id_wissel "$m" "$oud_esp" "$NIEUW_VAT_ID"
+        melding "Nieuwe nummers: systeem $uuid${oud_esp:+, opstartpartitie $NIEUW_VAT_ID}"
+    fi
 
     melding "iSCSI-onderdelen in het schijfbestand zetten (internet nodig)..."
     for d in dev dev/pts proc sys; do mount --bind "/$d" "$m/$d"; opruimen_bij "umount '$m/$d'"; done
@@ -446,7 +504,9 @@ NETPLAN
 chmod 600 /etc/netplan/02-netwerkschijf.yaml
 # alle netwerkstuurprogramma's in de initrd (de pc is onbekend)
 mkdir -p /etc/initramfs-tools/conf.d
-echo 'MODULES=most' > /etc/initramfs-tools/conf.d/netwerkschijf
+printf 'MODULES=most\nCOMPRESS=gzip\n' > /etc/initramfs-tools/conf.d/netwerkschijf
+# geen slaapstand-herstel: de netwerkschijf heeft geen eigen wisselruimte
+echo 'RESUME=none' > /etc/initramfs-tools/conf.d/resume
 update-initramfs -u -k all >/dev/null
 CHROOT
     # dit hulpmiddel zelf meegeven, zodat 'kernel-bijwerken' op de netwerk-pc beschikbaar is
