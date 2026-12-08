@@ -133,6 +133,25 @@ Description: iDroid-instellingen, hulpprogramma's en updates
 
 Package: idroid-systeem
 Architecture: all
+Version: 1.4.4
+Priority: optional
+Section: metapackages
+Maintainer: iDroid <idroid@invalid>
+Depends: systemd
+Recommends: alsa-ucm-conf, alsa-utils, appstream, ark, avahi-daemon, bash-completion, bluedevil, bluez, bolt, breeze, breeze-gtk-theme, btrfs-progs, ca-certificates, cifs-utils, cups, curl, dolphin, dosfstools, e2fsprogs, efibootmgr, exfatprogs, firmware-sof-signed, fonts-hack, fonts-liberation, fonts-noto-color-emoji, fonts-noto-core, fwupd, gdisk, gpg, grub-efi-amd64, grub-efi-amd64-signed, grub-pc-bin, grub2-common, gwenview, hunspell-nl, iio-sensor-proxy, initramfs-tools, intel-media-va-driver, ipp-usb, iw, kate, kcalc, kde-config-gtk-style, kde-config-sddm, kde-spectacle, kdialog, kio-extras, konsole, kscreen, kwin-wayland, kwin-x11, language-pack-kde-nl, language-pack-nl, less, libcanberra-pulse, libgl1-mesa-dri, libnotify-bin, libnss-mdns, libspa-0.2-bluetooth, libvulkan1, linux-firmware, linux-image-generic-hwe-24.04, lm-sensors, mesa-utils, mesa-va-drivers, mesa-vdpau-drivers, mesa-vulkan-drivers, modemmanager, nano, network-manager, ntfs-3g, okular, os-prober, packagekit, parted, pciutils, pipewire, pipewire-alsa, pipewire-pulse, pkexec, plasma-desktop, plasma-discover, plasma-nm, plasma-pa, plasma-systemmonitor, plasma-workspace, plasma-workspace-wayland, polkit-kde-agent-1, power-profiles-daemon, powerdevil, print-manager, pulseaudio-utils, qml-module-qtquick-window2, qml-module-qtquick2, rtkit, sddm, sddm-theme-breeze, shim-signed, smartmontools, smbclient, sound-theme-freedesktop, squashfs-tools, sudo, systemd-resolved, systemd-timesyncd, systemsettings, thermald, ubuntu-drivers-common, ubuntu-minimal, ubuntu-standard, udisks2, unzip, upower, usbutils, vainfo, virtualbox-guest-utils, virtualbox-guest-x11, vulkan-tools, wget, wireless-regdb, wireplumber, wpasupplicant, xdg-desktop-portal-kde, xdg-user-dirs, xdg-utils, xserver-xorg-core, xserver-xorg-input-libinput, xserver-xorg-video-all, xwayland, zip
+Filename: pool/idroid-systeem_1.4.4_all.deb
+Size: 1042304
+MD5sum: 80f43a3a0905c36f46d0367d9f2b8be6
+SHA1: 114adc27f3548cd3f7e59cf900cce883dcc1660e
+SHA256: 1eab84798aeb3ab84efed2880254a5bd0c43d517802760115c5a126479e71645
+SHA512: beb979a063da3b6ef318ac939eed65465a6a1b25a35fbe3d9344140050f39e365836a6d660036dc2aff8750e2f43c1c13f1cb5a21da8e4443acd5b5bcae35b9b
+Description: iDroid-instellingen, hulpprogramma's en updates
+ Alles wat iDroid anders maakt dan gewoon Ubuntu. Nieuwe versies van dit
+ pakket brengen wijzigingen naar computers waarop iDroid al staat, zonder
+ dat opnieuw installeren nodig is.
+
+Package: idroid-systeem
+Architecture: all
 Version: 1.4
 Priority: optional
 Section: metapackages
