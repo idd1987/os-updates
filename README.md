@@ -1,6 +1,6 @@
-# Updates voor Lianux en iDroid
+# Updates voor Lianux en Lianux Lite (voorheen iDroid)
 
-De updatebron van de eigen besturingssystemen Lianux en iDroid. Computers installeren alleen updates met een geldige ondertekening (`sleutel.asc`, vingerafdruk `7A2A 9075 BB09 3A15 E88C 46D2 9C64 D717 73EB 0CE7`).
+De updatebron van de eigen besturingssystemen Lianux en Lianux Lite (voorheen iDroid). Computers installeren alleen updates met een geldige ondertekening (`sleutel.asc`, vingerafdruk `7A2A 9075 BB09 3A15 E88C 46D2 9C64 D717 73EB 0CE7`).
 
 Nieuwe installaties vanaf versie 1.1 gebruiken deze bron vanzelf.
 
@@ -12,7 +12,7 @@ Lianux:
     sudo apt update
     sudo apt install ./lianux-updates-aanzetten.deb
 
-iDroid:
+Lianux Lite (map `idroid/`):
 
     wget https://raw.githubusercontent.com/idd1987/os-updates/main/idroid/idroid-updates-aanzetten.deb
     sudo apt update

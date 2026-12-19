@@ -1,5 +1,5 @@
 #!/bin/bash
-# idroid-schijfkopie: bewaar een geïnstalleerd iDroid als bestanden (bijvoorbeeld op de server),
+# idroid-schijfkopie: bewaar een geïnstalleerd Lianux Lite als bestanden (bijvoorbeeld op de server),
 # zet het later terug, of maak er een schijfbestand van voor een netwerkschijf (iSCSI).
 #
 # Draai dit vanaf een live-systeem (netwerk of USB), niet vanaf de installatie zelf:
@@ -17,7 +17,7 @@ cat <<'TEKST'
 Gebruik (als root):
 
   idroid-schijfkopie opslaan SCHIJF DOEL [--naam NAAM]
-      Bewaart de iDroid-installatie op SCHIJF (bijv. /dev/sda) in een map.
+      Bewaart de Lianux Lite-installatie op SCHIJF (bijv. /dev/sda) in een map.
       DOEL is een map, of een gedeelde map op de server, bijv.
       //192.168.1.55/Data/iDroid-basis  (je wachtwoord wordt gevraagd).
 
@@ -208,7 +208,7 @@ cmd_opslaan() {
     local ver os
     ver="$(dpkg-query --admindir="$m/var/lib/dpkg" -W -f='${Version}' idroid-systeem 2>/dev/null || true)"
     os="$(. "$m/etc/os-release" 2>/dev/null; echo "${PRETTY_NAME:-onbekend}")" || os=onbekend
-    [ -n "$naam" ] || naam="iDroid-${ver:-onbekend}-$(date +%Y%m%d)"
+    [ -n "$naam" ] || naam="LianuxLite-${ver:-onbekend}-$(date +%Y%m%d)"
     naam="$(printf '%s' "$naam" | tr -c 'A-Za-z0-9._-' '_')"
 
     local map; lokale_map "$doel"; map="$LMAP"
@@ -348,8 +348,8 @@ cmd_terugzetten() {
     if [ -d /sys/firmware/efi/efivars ]; then
         command -v efibootmgr >/dev/null 2>&1 || apt_installeer efibootmgr || true
         if command -v efibootmgr >/dev/null 2>&1 && ! efibootmgr -v 2>/dev/null | grep -qi "${ESP_PARTUUID:-nietbestaand}"; then
-            if efibootmgr -c -d "$schijf" -p 1 -L iDroid -l '\EFI\ubuntu\shimx64.efi' >/dev/null 2>&1; then
-                melding "Opstartvermelding 'iDroid' toegevoegd."
+            if efibootmgr -c -d "$schijf" -p 1 -L 'Lianux Lite' -l '\EFI\ubuntu\shimx64.efi' >/dev/null 2>&1; then
+                melding "Opstartvermelding 'Lianux Lite' toegevoegd."
             else
                 melding "Let op: opstartvermelding niet gelukt; kies de schijf zelf in het opstartmenu van de pc."
             fi
