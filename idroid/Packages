@@ -209,6 +209,25 @@ Description: Lianux Lite-instellingen, hulpprogramma's en updates
 
 Package: idroid-systeem
 Architecture: all
+Version: 1.5.2
+Priority: optional
+Section: metapackages
+Maintainer: Lianux Lite <idroid@invalid>
+Depends: systemd
+Recommends: alsa-ucm-conf, alsa-utils, appstream, ark, avahi-daemon, bash-completion, bluedevil, bluez, bolt, breeze, breeze-gtk-theme, btrfs-progs, ca-certificates, cifs-utils, cups, curl, dolphin, dosfstools, e2fsprogs, efibootmgr, exfatprogs, ffmpegthumbs, firmware-sof-signed, fonts-hack, fonts-liberation, fonts-noto-color-emoji, fonts-noto-core, fwupd, gdisk, gpg, grub-efi-amd64, grub-efi-amd64-signed, grub-pc-bin, grub2-common, gwenview, hunspell-nl, iio-sensor-proxy, initramfs-tools, intel-media-va-driver, ipp-usb, iw, kate, kcalc, kde-config-gtk-style, kde-config-screenlocker, kde-config-sddm, kde-spectacle, kdegraphics-thumbnailers, kdialog, khotkeys, kimageformat-plugins, kinfocenter, kio-extras, kio-fuse, kmenuedit, konsole, kscreen, ksshaskpass, kwin-wayland, kwin-x11, language-pack-kde-nl, language-pack-nl, less, libcanberra-pulse, libgl1-mesa-dri, libnotify-bin, libnss-mdns, libspa-0.2-bluetooth, libvulkan1, linux-firmware, linux-image-generic-hwe-24.04, lm-sensors, mesa-utils, mesa-va-drivers, mesa-vdpau-drivers, mesa-vulkan-drivers, modemmanager, nano, network-manager, ntfs-3g, okular, os-prober, packagekit, parted, pciutils, pipewire, pipewire-alsa, pipewire-pulse, pkexec, plasma-desktop, plasma-discover, plasma-disks, plasma-nm, plasma-pa, plasma-systemmonitor, plasma-workspace, plasma-workspace-wayland, polkit-kde-agent-1, power-profiles-daemon, powerdevil, print-manager, pulseaudio-utils, qml-module-qtquick-window2, qml-module-qtquick2, remmina, remmina-plugin-kwallet, remmina-plugin-rdp, remmina-plugin-secret, remmina-plugin-spice, remmina-plugin-vnc, rtkit, sddm, sddm-theme-breeze, shim-signed, smartmontools, smbclient, sound-theme-freedesktop, squashfs-tools, sudo, systemd-resolved, systemd-timesyncd, systemsettings, thermald, ubuntu-drivers-common, ubuntu-minimal, ubuntu-standard, udisks2, unzip, upower, usbutils, vainfo, virtualbox-guest-utils, virtualbox-guest-x11, vulkan-tools, wget, wireless-regdb, wireplumber, wpasupplicant, xdg-desktop-portal-gtk, xdg-desktop-portal-kde, xdg-user-dirs, xdg-utils, xserver-xorg-core, xserver-xorg-input-libinput, xserver-xorg-video-all, xwayland, zip
+Filename: pool/idroid-systeem_1.5.2_all.deb
+Size: 1040304
+MD5sum: 100224bdd2441936a03ee986c086d7e6
+SHA1: 3702a103c2a47162c1ab1ccb1e84bd9dc0675e24
+SHA256: 37bc2fd919c9f95628b60b2d5de4ef2368da51d14d5cf5c758c1af89185e0477
+SHA512: 375bda321e53942758c7a145f9d1d56f385548a2f4711cbd9adeeb139d672704e9d702ae3160a39ba44a721389fdca72b7f4bfbb1addecdc1cc44d0feab7ec32
+Description: Lianux Lite-instellingen, hulpprogramma's en updates
+ Alles wat Lianux Lite anders maakt dan gewoon Ubuntu. Nieuwe versies van dit
+ pakket brengen wijzigingen naar computers waarop Lianux Lite al staat, zonder
+ dat opnieuw installeren nodig is.
+
+Package: idroid-systeem
+Architecture: all
 Version: 1.5
 Priority: optional
 Section: metapackages

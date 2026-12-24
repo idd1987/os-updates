@@ -2,7 +2,7 @@
 Hash: SHA512
 
 Acquire-By-Hash: yes
-Date: Sun, 20 Dec 2026 10:51:10 +0000
+Date: Thu, 24 Dec 2026 22:18:46 +0000
 Label: lianux
 Origin: lianux
 SHA256:
@@ -10,8 +10,8 @@ SHA256:
  f62a1ce4213e1cb98a439560076b834260de1f0ad531e45470084a3f7eaa9826             1524 Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iHUEARYKAB0WIQR6KpB1uwk6FeiMRtKcZNcXc+sM5wUCayezHgAKCRCcZNcXc+sM
-5/+KAQDaIzgObNdi6giCeTyGz1h971gsoOo+F202A1tikf0ATwEAjWBe7EqcvXdR
-vFhL4l9Wqz857vYhiXHacwAhkYJ/gAc=
-=HjlE
+iHUEARYKAB0WIQR6KpB1uwk6FeiMRtKcZNcXc+sM5wUCay2aRgAKCRCcZNcXc+sM
+5xzQAP9CeNVRPYoe78R0XI2tGykKBQkOA9XQLxenLNfTAgbVugD/YEMGd5O+4CAf
+nx8GXLs8H/730X7nvzttI9ad5boYigw=
+=35pO
 -----END PGP SIGNATURE-----
